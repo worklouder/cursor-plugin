@@ -11,6 +11,8 @@ const { cursorLayer } = require('../resources/layers/platform.cjs');
 const { describeControls } = require('./controls.cjs');
 
 const DEFAULTS = { brightness: 0.8, dimAfterSeconds: 0, offAfterSeconds: 180, agentKeyMode: 'recent', pinnedChats: [] };
+// Exact messages from @worklouder/input-kit (input-client.js, notifications.js); update if Input Kit rewords them.
+const DEVICE_INFO_ERRORS = new Set(['Input returned invalid device information', 'Input sent an invalid deviceInfoChanged event']);
 const SETTING_NAMES = Object.keys(DEFAULTS);
 const AGENT_KEY_MODES = ['recent', 'priority', 'pinned'];
 const MAX_TIMER_SECONDS = 3600;
@@ -55,6 +57,7 @@ class Controller {
     const fault = (error) => this.fault(error);
     this.devices = new Devices(this.client, (error) => {
       if (error) this.fault(error);
+      else if (DEVICE_INFO_ERRORS.has(this.lastError)) this.lastError = null;
       this.lighting?.reset();
     });
     this.lighting = new Lighting(this.client, () => this.lightingTarget(), fault);
@@ -92,7 +95,13 @@ class Controller {
     });
   }
 
-  fault(error) { this.lastError = String(error?.message ?? 'Device operation failed'); }
+  fault(error) {
+    const message = String(error?.message ?? 'Device operation failed');
+    // A later bad device snapshot must not cover a connection that already has device info.
+    // Devices.replace guards getDeviceInfo; this also covers invalid deviceInfoChanged events.
+    if (this.devices?.info.size > 0 && DEVICE_INFO_ERRORS.has(message)) return;
+    this.lastError = message;
+  }
 
   settings() { return { ...DEFAULTS, ...this.store.data.settings }; }
 
