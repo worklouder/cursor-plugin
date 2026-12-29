@@ -2,6 +2,20 @@
 
 All notable changes to this plugin. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-29
+
+### Features
+
+- **setup:** messages on the setup page appear as toasts that clear after a few seconds.
+- **setup:** each preference has an info button that explains what it does.
+
+### Fixes
+
+- **devices:** an error about invalid device information no longer stays on the setup page after the device connects.
+- **helper:** a lock file left by a helper that stopped while writing it is replaced instead of blocking the plugin until it is deleted by hand.
+- **helper:** replacing an older helper retries when the upgrade is slow, instead of failing at once.
+- **helper:** setup opens once on first install, even when several Cursor windows are open.
+
 ## [1.2.0] - 2026-12-01
 
 ### Features
